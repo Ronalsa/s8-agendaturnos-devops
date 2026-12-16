@@ -1,0 +1,193 @@
+# =====================================================================
+# Pipeline CI/CD de AgendaTurnos (portal de información y solicitud de
+# horas médicas). Flujo: build -> test -> deploy (despliegue simulado).
+# =====================================================================
+name: CI-CD AgendaTurnos
+
+# --- Disparadores -----------------------------------------------------
+# push: cada cambio integrado en main recorre el pipeline completo.
+# pull_request: cada propuesta de cambio hacia main se valida con build
+# y test antes de integrarse; en ese caso deploy no se ejecuta.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+# --- Permisos mínimos -------------------------------------------------
+# El token automático solo puede leer el repositorio. El proyecto no
+# usa secretos ni credenciales.
+permissions:
+  contents: read
+
+# --- Concurrencia -----------------------------------------------------
+# Una sola ejecución por rama o pull request: si llega un cambio nuevo,
+# se cancela la ejecución anterior para no mezclar evidencias.
+concurrency:
+  group: agendaturnos-${{ github.ref }}
+  cancel-in-progress: true
+
+# Nombre y versión de la imagen, compartidos por todos los jobs.
+env:
+  IMAGEN: agendaturnos-web:1.0.0
+
+jobs:
+  # ===================================================================
+  # JOB 1 - build: valida el proyecto y construye la imagen una vez
+  # ===================================================================
+  build:
+    name: build - Construcción de la imagen
+    runs-on: ubuntu-latest
+    steps:
+      # Descarga el código del commit que inició la ejecución.
+      - name: Checkout del repositorio
+        uses: actions/checkout@v7
+
+      # Falla si falta un archivo obligatorio del sitio o de la infraestructura.
+      - name: Verificar archivos obligatorios
+        run: |
+          for archivo in site/index.html site/verificacion.html site/styles.css \
+                         site/app.js Dockerfile compose.yaml; do
+            test -f "$archivo" || { echo "ERROR: falta $archivo"; exit 1; }
+            echo "OK: $archivo"
+          done
+
+      # Interpreta compose.yaml sin iniciar contenedores; falla si es inválido.
+      - name: Validar compose.yaml
+        run: docker compose config --quiet
+
+      # Construye la imagen y registra el commit de origen (trazabilidad).
+      - name: Construir la imagen Docker
+        run: |
+          docker build -t "$IMAGEN" \
+            --label "org.opencontainers.image.revision=${{ github.sha }}" .
+
+      # Exporta la imagen para que test y deploy usen exactamente la misma.
+      - name: Exportar la imagen
+        run: docker save "$IMAGEN" -o imagen.tar
+
+      # Publica la imagen como artefacto de esta ejecución (se conserva 1 día).
+      - name: Publicar la imagen como artefacto
+        uses: actions/upload-artifact@v7
+        with:
+          name: imagen-agendaturnos
+          path: imagen.tar
+          retention-days: 1
+
+  # ===================================================================
+  # JOB 2 - test: prueba la imagen construida (puerta de calidad)
+  # ===================================================================
+  test:
+    name: test - Pruebas del contenido y de verificacion.html
+    needs: build              # Solo comienza si build terminó correctamente.
+    runs-on: ubuntu-latest
+    env:
+      URL: http://localhost:8080   # Servicio publicado solo en 127.0.0.1
+    steps:
+      - name: Descargar la imagen construida
+        uses: actions/download-artifact@v8
+        with:
+          name: imagen-agendaturnos
+
+      - name: Cargar la imagen
+        run: docker load -i imagen.tar
+
+      # El puerto se publica solo en la interfaz local (127.0.0.1).
+      - name: Iniciar un contenedor de prueba
+        run: docker run -d --name agendaturnos-prueba -p 127.0.0.1:8080:80 "$IMAGEN"
+
+      # Espera hasta 30 segundos a que la ruta de verificación responda.
+      - name: Esperar la ruta de verificación
+        run: |
+          for intento in $(seq 1 15); do
+            if curl --fail --silent --output /dev/null "$URL/verificacion.html"; then
+              echo "Servicio disponible en el intento $intento"; exit 0
+            fi
+            sleep 2
+          done
+          echo "ERROR: verificacion.html no respondió"; exit 1
+
+      # La página principal debe responder 200 y contener sus secciones.
+      - name: Comprobar el contenido de la página principal
+        run: |
+          curl --fail --silent "$URL/" -o index.html
+          for texto in "AgendaTurnos" "Especialidades" "Horarios disponibles" \
+                       "Solicitud de hora" "Estado del servicio"; do
+            grep -q "$texto" index.html || { echo "ERROR: falta '$texto'"; exit 1; }
+            echo "OK: contiene '$texto'"
+          done
+
+      # Los archivos que usa la página deben existir (evita 404 por faltantes).
+      - name: Comprobar los archivos CSS y JS
+        run: |
+          for recurso in styles.css app.js; do
+            curl --fail --silent --output /dev/null "$URL/$recurso"
+            echo "OK: /$recurso responde 200"
+          done
+
+      # La ruta de verificación debe declarar el estado operativo.
+      - name: Comprobar verificacion.html
+        run: |
+          curl --fail --silent "$URL/verificacion.html" | tee verificacion.txt
+          grep -q "estado: operativo" verificacion.txt
+
+      # Una ruta inexistente debe responder 404 y no otra página.
+      - name: Comprobar respuesta 404 en una ruta inexistente
+        run: |
+          codigo=$(curl --silent --output /dev/null --write-out "%{http_code}" \
+                   "$URL/ruta-inexistente")
+          echo "Código recibido: $codigo"
+          test "$codigo" = "404"
+
+      # Los dos steps siguientes se ejecutan siempre, aunque una prueba falle.
+      - name: Mostrar los logs del contenedor de prueba
+        if: always()
+        run: docker logs agendaturnos-prueba
+
+      - name: Eliminar el contenedor de prueba
+        if: always()
+        run: docker rm -f agendaturnos-prueba
+
+  # ===================================================================
+  # JOB 3 - deploy: despliegue simulado y controlado en desarrollo
+  # ===================================================================
+  deploy:
+    name: deploy - Despliegue simulado en desarrollo
+    needs: test               # Depende de que test haya aprobado.
+    # Solo ante un push a main; en un pull request queda omitido (skipped).
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: development
+    steps:
+      - name: Checkout del repositorio
+        uses: actions/checkout@v7
+
+      - name: Descargar la imagen probada
+        uses: actions/download-artifact@v8
+        with:
+          name: imagen-agendaturnos
+
+      - name: Cargar la imagen
+        run: docker load -i imagen.tar
+
+      # Levanta la imagen probada (sin reconstruir) y espera el estado healthy.
+      - name: Levantar el servicio con Docker Compose
+        run: docker compose up -d --no-build --wait --wait-timeout 60
+
+      - name: Comprobar el estado del servicio
+        run: docker compose ps
+
+      - name: Consultar la ruta de verificación
+        run: curl --fail --silent http://localhost:8080/verificacion.html
+
+      # Evidencia del despliegue: eventos y consumo de recursos.
+      - name: Registrar logs y métricas
+        if: always()
+        run: |
+          docker compose logs --no-color
+          docker stats --no-stream
+
+      # Cierre limpio del entorno simulado, aunque un paso anterior falle.
+      - name: Finalizar el entorno
+        if: always()
+        run: docker compose down
