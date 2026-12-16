@@ -1,0 +1,11 @@
+# Variables de entorno locales (no se versionan)
+.env
+
+# Imagenes exportadas con docker save y evidencias locales
+*.tar
+evidencias/
+
+# Archivos del sistema operativo y del editor
+.vscode/
+Thumbs.db
+.DS_Store
