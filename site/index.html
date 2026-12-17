@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AgendaTurnos · Portal de horas médicas</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="cabecera">
+    <div class="contenedor">
+      <p class="etiqueta">Red de centros de atención ambulatoria · Entorno de desarrollo simulado</p>
+      <h1>AgendaTurnos</h1>
+      <p class="bajada">Portal de información y solicitud de horas médicas</p>
+    </div>
+  </header>
+
+  <main class="contenedor">
+    <!-- Estado general del servicio: se obtiene desde verificacion.html (app.js) -->
+    <section class="tarjeta estado" aria-labelledby="titulo-estado">
+      <div>
+        <h2 id="titulo-estado">Estado del servicio</h2>
+        <p id="detalle-estado">Consultando verificacion.html…</p>
+      </div>
+      <span id="indicador" class="indicador">Verificando</span>
+    </section>
+
+    <section class="tarjeta" aria-labelledby="titulo-especialidades">
+      <h2 id="titulo-especialidades">Especialidades</h2>
+      <ul class="especialidades">
+        <li><strong>Medicina general</strong><span>Consultas de control y morbilidad</span></li>
+        <li><strong>Pediatría</strong><span>Atención de niñas, niños y adolescentes</span></li>
+        <li><strong>Ginecología</strong><span>Controles preventivos y consultas</span></li>
+        <li><strong>Kinesiología</strong><span>Rehabilitación musculoesquelética</span></li>
+        <li><strong>Nutrición</strong><span>Evaluación y orientación alimentaria</span></li>
+        <li><strong>Odontología</strong><span>Atención dental general</span></li>
+      </ul>
+    </section>
+
+    <section class="tarjeta" aria-labelledby="titulo-horarios">
+      <h2 id="titulo-horarios">Horarios disponibles</h2>
+      <p class="nota">Horarios simulados de la semana; no corresponden a una agenda real.</p>
+      <table>
+        <thead>
+          <tr><th>Especialidad</th><th>Centro</th><th>Día</th><th>Bloque</th><th>Cupos</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Medicina general</td><td>Centro Norte</td><td>Lunes</td><td>08:30 – 12:30</td><td>6</td></tr>
+          <tr><td>Pediatría</td><td>Centro Sur</td><td>Martes</td><td>09:00 – 13:00</td><td>4</td></tr>
+          <tr><td>Ginecología</td><td>Centro Norte</td><td>Miércoles</td><td>14:00 – 18:00</td><td>3</td></tr>
+          <tr><td>Kinesiología</td><td>Centro Oriente</td><td>Jueves</td><td>08:00 – 12:00</td><td>5</td></tr>
+          <tr><td>Nutrición</td><td>Centro Sur</td><td>Viernes</td><td>10:00 – 13:00</td><td>2</td></tr>
+          <tr><td>Odontología</td><td>Centro Oriente</td><td>Viernes</td><td>15:00 – 19:00</td><td>4</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="tarjeta" aria-labelledby="titulo-solicitud">
+      <h2 id="titulo-solicitud">Solicitud de hora</h2>
+      <p class="nota">Formulario de demostración: no envía ni almacena datos.</p>
+      <form id="formulario" class="formulario">
+        <label>Especialidad
+          <select name="especialidad" required>
+            <option value="">Seleccione…</option>
+            <option>Medicina general</option>
+            <option>Pediatría</option>
+            <option>Ginecología</option>
+            <option>Kinesiología</option>
+            <option>Nutrición</option>
+            <option>Odontología</option>
+          </select>
+        </label>
+        <label>Centro
+          <select name="centro" required>
+            <option value="">Seleccione…</option>
+            <option>Centro Norte</option>
+            <option>Centro Sur</option>
+            <option>Centro Oriente</option>
+          </select>
+        </label>
+        <label>Fecha preferida
+          <input type="date" name="fecha" required>
+        </label>
+        <label>Bloque
+          <select name="bloque">
+            <option>Mañana</option>
+            <option>Tarde</option>
+          </select>
+        </label>
+        <button type="submit">Solicitar hora</button>
+      </form>
+      <p id="mensaje-formulario" class="mensaje" role="status"></p>
+    </section>
+  </main>
+
+  <footer class="contenedor pie">
+    <p>Datos simulados con fines formativos · Versión 1.0.0 · Ruta de verificación: <a href="verificacion.html">verificacion.html</a></p>
+  </footer>
+  <script src="app.js"></script>
+</body>
+</html>

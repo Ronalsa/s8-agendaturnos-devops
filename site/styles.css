@@ -1,0 +1,42 @@
+/* Estilos del portal AgendaTurnos */
+* { box-sizing: border-box; }
+body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; color: #1f2933; background: #f3f6f8; }
+.contenedor { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+
+.cabecera { background: #0f6c74; color: #fff; padding: 28px 0 32px; }
+.cabecera h1 { margin: 6px 0 4px; font-size: 2.2rem; }
+.etiqueta { margin: 0; opacity: .85; font-size: .9rem; }
+.bajada { margin: 0; font-size: 1.1rem; }
+
+main.contenedor { padding-top: 24px; padding-bottom: 8px; }
+.tarjeta { background: #fff; border: 1px solid #d9e2e8; border-radius: 10px; padding: 20px 24px; margin-bottom: 20px; }
+.tarjeta h2 { margin: 0 0 12px; font-size: 1.25rem; color: #0f4c52; }
+.nota { margin: -4px 0 14px; color: #52606d; font-size: .92rem; }
+
+.estado { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.estado p { margin: 0; color: #52606d; }
+.indicador { padding: 6px 14px; border-radius: 999px; font-weight: 600; background: #e4e7eb; color: #3e4c59; white-space: nowrap; }
+.indicador.ok { background: #e3f6ea; color: #1e7b45; }
+.indicador.error { background: #fde8e8; color: #b42318; }
+
+.especialidades { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.especialidades li { border: 1px solid #d9e2e8; border-radius: 8px; padding: 12px 14px; }
+.especialidades strong { display: block; color: #0f4c52; }
+.especialidades span { font-size: .9rem; color: #52606d; }
+
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid #e4e7eb; }
+th { background: #eef5f6; color: #0f4c52; font-weight: 600; }
+
+.formulario { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; align-items: end; }
+.formulario label { display: flex; flex-direction: column; gap: 6px; font-size: .92rem; color: #3e4c59; }
+.formulario select, .formulario input { padding: 8px 10px; border: 1px solid #b8c4ce; border-radius: 6px; font: inherit; }
+.formulario button { grid-column: 1 / -1; justify-self: start; padding: 10px 22px; border: 0; border-radius: 6px; background: #0f6c74; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+.mensaje { margin: 12px 0 0; color: #1e7b45; }
+
+.pie { color: #52606d; font-size: .88rem; padding-bottom: 28px; }
+.pie a { color: #0f6c74; }
+
+@media (max-width: 760px) {
+  .especialidades, .formulario { grid-template-columns: 1fr; }
+}
