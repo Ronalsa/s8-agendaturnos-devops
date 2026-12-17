@@ -69,6 +69,13 @@ El workflow se ejecuta con cada `push` y `pull_request` hacia `main`.
 
 `test` depende de `build` y `deploy` depende de `test` (`needs`). Además, `deploy` solo se ejecuta con un push a `main`; en un pull request se omite. La imagen se construye una sola vez y se comparte como artefacto, de modo que se despliega la misma imagen que se probó.
 
+## Flujo de trabajo con ramas y pull request
+
+1. Cada cambio se desarrolla en una rama propia, creada desde `main`.
+2. Al abrir un pull request hacia `main`, el pipeline ejecuta **build** y **test**; **deploy** se omite.
+3. El cambio se integra en `main` solo si build y test terminan con éxito.
+4. El push a `main` vuelve a ejecutar build y test y, al final, **deploy**, que levanta el servicio con Compose, consulta `verificacion.html` y finaliza el entorno.
+
 ## Seguridad (DevSecOps)
 
 - El repositorio no contiene credenciales, tokens ni datos personales; `.env` está excluido en `.gitignore`.
