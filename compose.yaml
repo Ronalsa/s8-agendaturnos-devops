@@ -1,0 +1,50 @@
+# =====================================================================
+# Ejecución declarativa del portal AgendaTurnos con Docker Compose
+# =====================================================================
+name: agendaturnos
+
+services:
+  web:
+    # Construye la imagen desde el Dockerfile y la identifica con su versión.
+    build: .
+    image: agendaturnos-web:1.0.0
+    container_name: agendaturnos-web
+
+    # Publica el puerto solo en la interfaz local del equipo (no en la red).
+    ports:
+      - "127.0.0.1:8080:80"
+
+    # Comprueba periódicamente la ruta de verificación del servicio.
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/verificacion.html"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+
+    # Reinicia el servicio ante fallas, salvo una detención manual.
+    restart: unless-stopped
+
+    # Endurecimiento: sistema de archivos de solo lectura y sin escalar privilegios.
+    # Nginx solo escribe en las carpetas temporales montadas en memoria (tmpfs).
+    read_only: true
+    tmpfs:
+      - /var/cache/nginx
+      - /var/run
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+
+    # Límites de recursos para la simulación.
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 128M
+
+    # Rotación de logs para evitar un crecimiento indefinido.
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

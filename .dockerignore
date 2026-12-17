@@ -1,0 +1,9 @@
+# Archivos que no se envían al contexto de construcción de la imagen
+.git
+.github
+evidencias
+*.tar
+README.md
+compose.yaml
+.gitignore
+.dockerignore
