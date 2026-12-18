@@ -76,6 +76,20 @@ El workflow se ejecuta con cada `push` y `pull_request` hacia `main`.
 3. El cambio se integra en `main` solo si build y test terminan con éxito.
 4. El push a `main` vuelve a ejecutar build y test y, al final, **deploy**, que levanta el servicio con Compose, consulta `verificacion.html` y finaliza el entorno.
 
+## Mejoras de monitoreo (Actividad 6)
+
+- Las consultas del healthcheck (127.0.0.1 hacia `/verificacion.html`) no se registran en el log de accesos.
+- El log de accesos usa fecha ISO 8601 e incluye el tiempo de respuesta (`rt`, en segundos).
+- Nginx usa un solo proceso de trabajo, acorde al límite de 0,5 CPU.
+- Scripts de operación en PowerShell:
+
+```powershell
+# Respaldar los logs y luego detener el servicio
+powershell -ExecutionPolicy Bypass -File scripts\respaldar-logs.ps1 -Detener
+# Registrar 10 muestras de docker stats, una cada 30 segundos
+powershell -ExecutionPolicy Bypass -File scripts\muestreo-stats.ps1 -Muestras 10 -Intervalo 30
+```
+
 ## Seguridad (DevSecOps)
 
 - El repositorio no contiene credenciales, tokens ni datos personales; `.env` está excluido en `.gitignore`.
