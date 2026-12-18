@@ -2,6 +2,7 @@
 .git
 .github
 evidencias
+scripts
 *.tar
 README.md
 compose.yaml

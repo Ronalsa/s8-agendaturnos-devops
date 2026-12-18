@@ -8,7 +8,10 @@ FROM nginx:1.30-alpine
 LABEL org.opencontainers.image.title="AgendaTurnos" \
       org.opencontainers.image.version="1.0.0"
 
-# Configuración propia del servidor (oculta la versión y agrega cabeceras).
+# Mejora 4: un solo proceso de trabajo, acorde al límite de 0,5 CPU de compose.yaml.
+RUN sed -i 's/^worker_processes.*/worker_processes  1;/' /etc/nginx/nginx.conf
+
+# Configuración propia del servidor (versión oculta, cabeceras y registro de accesos).
 COPY nginx/default.conf /etc/nginx/conf.d/default.conf
 
 # Contenido estático del sitio.
